@@ -1,6 +1,6 @@
 [package]
 name = "archive-tg-mcp"
-version = "0.5.0"
+version = "0.5.1"
 edition = "2024"
 rust-version = "1.100"
 description = "MCP server that lets any AI agent search and read the Telegram history kept by Archive-TG"

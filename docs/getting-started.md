@@ -77,7 +77,21 @@ archive-tg-mcp
 
 If the old `telegram-archive-mcp` package is installed globally, run `npm uninstall -g telegram-archive-mcp` first. Both packages contain the `telegram-archive-mcp` command, and npm refuses to replace it.
 
-This downloads the pre-built binary from GitHub Releases for your platform, checks its SHA-256 against the `checksums.txt` published inside the npm package, and runs it with stdio transport. The download happens on install, or on first start when the package manager skipped install scripts (npm 12, pnpm, Bun do by default).
+npm 12 skips install scripts unless you allow them. To download the binary during the install, name the package:
+
+```sh
+npm install -g --allow-scripts=archive-tg-mcp archive-tg-mcp
+```
+
+The package downloads the pre-built binary for your platform from GitHub Releases. It checks the SHA-256 against the `checksums.txt` inside the npm package, and runs the binary with stdio transport. The download happens during the install. If the install script did not run (npm 12, pnpm and Bun skip it by default) or the download failed, it happens on first start.
+
+If you cannot write to the package folder, for example because root installed it, the first start puts the binary in your own cache folder: `$XDG_CACHE_HOME/archive-tg-mcp/`, or `~/.cache/archive-tg-mcp/`.
+
+### npm tips
+
+- **Slow connection:** a client can give up before the first download ends. Run `npm install -g` once in a terminal, as shown above, and use `archive-tg-mcp` as the command.
+- **No internet:** after the first start, `npx --prefer-offline -y archive-tg-mcp` starts without asking the npm registry.
+- **Behind a proxy:** on Node 24 or newer, set `NODE_USE_ENV_PROXY=1` next to `HTTPS_PROXY`, so that the download uses the proxy. On older versions, use Docker.
 
 ## Release binary
 

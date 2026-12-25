@@ -29,20 +29,29 @@ test("every file that carries the version names the same version", () => {
   const [npm, oci] = ["npm", "oci"].map(type => server.packages.find(p => p.registryType === type));
   assert.equal(npm.version, pkg.version);
   assert.equal(oci.identifier, `drumsergio/telegram-archive-mcp:v${pkg.version}`);
+  assert.equal(legacy.version, pkg.version);
+  assert.equal(legacy.dependencies[pkg.name], `^${pkg.version}`);
 });
 
 // The stand-in binary is a shell script, which Windows cannot run.
 const skip = process.platform === "win32" && "needs a POSIX shell";
+test("the old package's npm page explains the move", { skip }, () => {
+  const dir = path.join(__dirname, "deprecated", legacy.name);
+  const [pack] = JSON.parse(execFileSync("npm", ["pack", "--dry-run", "--json", "--offline"], { cwd: dir, encoding: "utf8" }));
+  assert.deepEqual(pack.files.map(f => f.path).sort(), ["LICENSE", "README.md", "package.json", "run.js"]);
+  assert.equal(fs.readFileSync(path.join(dir, "LICENSE"), "utf8"), fs.readFileSync(path.join(__dirname, "LICENSE"), "utf8"));
+  assert.equal(legacy.homepage, pkg.homepage);
+  assert.equal(legacy.repository.url, pkg.repository.url);
+  assert.ok(legacy.keywords.length > 0);
+});
+
 test("both npm commands and the old package forward arguments over stdio", { skip }, t => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "archive-tg-"));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   const source = path.join(root, "release");
   fs.mkdirSync(source);
-  // Stage the release version the forwarding package pins, even before tagging.
   assert.equal(legacy.name, "telegram-archive-mcp");
-  const version = legacy.dependencies[pkg.name];
-  assert.match(version, /^\d+\.\d+\.\d+$/);
-  fs.writeFileSync(path.join(source, "package.json"), JSON.stringify({ ...pkg, version }));
+  fs.writeFileSync(path.join(source, "package.json"), JSON.stringify(pkg));
   for (const file of pkg.files) {
     if (file !== "checksums.txt") fs.copyFileSync(path.join(__dirname, file), path.join(source, file));
   }

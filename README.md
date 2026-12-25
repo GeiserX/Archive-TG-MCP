@@ -98,7 +98,7 @@ docker run -i --rm -e TELEGRAM_ARCHIVE_URL -e TELEGRAM_ARCHIVE_USER -e TELEGRAM_
 
 Inside the container `localhost` is the container itself. For a viewer on the same machine, set `TELEGRAM_ARCHIVE_URL` to `http://host.docker.internal:8000` on Docker Desktop. On a Linux host, add `--network host` and use `http://127.0.0.1:8000`, or join the viewer's network with `--network <project>_telegram-network` and use `http://telegram-viewer:8000` ([details](https://geiserx.github.io/Archive-TG-MCP/getting-started/#reach-the-viewer-from-the-container)).
 
-The npm package downloads the release binary on first start and checks it against the checksums published with the package, so it also works with npm 12, which skips install scripts. A long-running HTTP server (Docker Compose), the release binaries and local builds are in [Getting started](https://geiserx.github.io/Archive-TG-MCP/getting-started/).
+The npm package downloads the release binary once and checks it against the checksums published with the package. With npm 12, install it globally with `npm install -g --allow-scripts=archive-tg-mcp archive-tg-mcp`. If `npx` is slow, offline or behind a proxy, see [npm tips](https://geiserx.github.io/Archive-TG-MCP/getting-started/#npm-tips). A long-running HTTP server (Docker Compose), the release binaries and local builds are in [Getting started](https://geiserx.github.io/Archive-TG-MCP/getting-started/).
 
 ## Tools
 

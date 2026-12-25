@@ -18,12 +18,12 @@
       ]
     }
   ],
-  "version": "0.5.0",
+  "version": "0.5.1",
   "packages": [
     {
       "registryType": "npm",
       "identifier": "archive-tg-mcp",
-      "version": "0.5.0",
+      "version": "0.5.1",
       "transport": {
         "type": "stdio"
       },
@@ -67,7 +67,7 @@
     },
     {
       "registryType": "oci",
-      "identifier": "drumsergio/telegram-archive-mcp:v0.5.0",
+      "identifier": "drumsergio/telegram-archive-mcp:v0.5.1",
       "transport": {
         "type": "stdio"
       },

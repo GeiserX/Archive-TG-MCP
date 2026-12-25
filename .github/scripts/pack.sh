@@ -26,13 +26,22 @@ if [ "$os" = windows ]; then
   tar=$(cygpath -u "$SYSTEMROOT")/System32/tar.exe
 else
   archive="dist/$name.tar.gz"
-  COPYFILE_DISABLE=1 tar -czf "$archive" -C "$stage" "$bin" LICENSE README.md
+  # Root owns the files, so the archive does not depend on the build machine.
+  case "$(tar --version)" in
+    *bsdtar*) owner=(--uid 0 --gid 0 --numeric-owner) ;;
+    *) owner=(--owner=0 --group=0 --numeric-owner) ;;
+  esac
+  COPYFILE_DISABLE=1 tar "${owner[@]}" -czf "$archive" -C "$stage" "$bin" LICENSE README.md
   tar=tar
+  # GNU tar prints "0/0". bsdtar prints a link count, the user and the group.
+  tar --numeric-owner -tvzf "$archive" | awk '
+    $2 != "0/0" && !($3 == "0" && $4 == "0") { print "not owned by root: " $0; bad = 1 }
+    END { exit bad || NR != 3 }'
 fi
 
 # Take the binary out the way postinstall.js does.
 mkdir "$stage/out"
 cp "$archive" "$stage/out/archive"
-(cd "$stage/out" && "$tar" -xf archive "$bin")
+(cd "$stage/out" && "$tar" --no-same-owner -xf archive "$bin")
 cmp "$binary" "$stage/out/$bin"
 ls -l dist

@@ -1,14 +1,32 @@
 {
   "name": "telegram-archive-mcp",
-  "version": "0.5.0",
-  "description": "Compatibility command for archive-tg-mcp",
+  "version": "0.5.1",
+  "description": "Renamed to archive-tg-mcp. This package starts archive-tg-mcp",
   "license": "GPL-3.0-or-later",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/GeiserX/Archive-TG-MCP.git",
+    "directory": "deprecated/telegram-archive-mcp"
+  },
+  "homepage": "https://geiserx.github.io/Archive-TG-MCP/",
+  "author": "GeiserX",
+  "keywords": [
+    "archive-tg",
+    "mcp",
+    "model-context-protocol",
+    "telegram",
+    "telegram-archive",
+    "chat-history",
+    "message-search"
+  ],
   "bin": {
     "telegram-archive-mcp": "run.js"
   },
-  "files": ["run.js"],
+  "files": [
+    "run.js"
+  ],
   "dependencies": {
-    "archive-tg-mcp": "0.5.0"
+    "archive-tg-mcp": "^0.5.1"
   },
   "engines": {
     "node": ">=18"

@@ -159,14 +159,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release download "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --pattern checksums.txt
-          v="${GITHUB_REF_NAME#v}"
-          for os_arch in darwin_amd64 darwin_arm64 linux_amd64 linux_arm64; do
-            grep -Eq "^[0-9a-f]{64}  telegram-archive-mcp_${v}_${os_arch}\.tar\.gz$" checksums.txt
-          done
-          for os_arch in windows_amd64 windows_arm64; do
-            grep -Eq "^[0-9a-f]{64}  telegram-archive-mcp_${v}_${os_arch}\.zip$" checksums.txt
-          done
-          pack=$(npm pack --dry-run --json)
+          # Fails unless the file has all six archives of this version.
+          node prepack.js
+          pack=$(npm pack --dry-run --json --ignore-scripts)
           jq -e '.[0].files | any(.path == "checksums.txt")' <<< "$pack"
       - run: npm publish --loglevel verbose
 

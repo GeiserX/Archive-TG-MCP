@@ -1,25 +1,24 @@
 #!/usr/bin/env node
 "use strict";
 
-const { execFileSync } = require("child_process");
-const fs = require("fs");
-const { install, BIN_PATH } = require("./postinstall.js");
+const { spawn } = require("child_process");
+const os = require("os");
+const { install, describe } = require("./postinstall.js");
 
-async function main() {
-  // npm 12, pnpm and Bun skip install scripts by default, so the binary may
-  // not be there yet: fetch and verify it now. install() logs to stderr only.
-  if (!fs.existsSync(BIN_PATH)) {
-    await install();
-  }
-  const env = Object.assign({}, process.env, { TRANSPORT: "stdio" });
-  try {
-    execFileSync(BIN_PATH, process.argv.slice(2), { env, stdio: "inherit" });
-  } catch (err) {
-    process.exit(err.status || 1);
-  }
+function fail(err) {
+  process.stderr.write(`archive-tg-mcp: ${describe(err)}\n`);
+  process.exit(1);
 }
 
-main().catch((err) => {
-  process.stderr.write(`archive-tg-mcp: ${err.message}\n`);
-  process.exit(1);
-});
+// npm 12, pnpm and Bun skip install scripts by default, so the binary may not
+// be there yet: install() fetches and verifies it. It logs to stderr only.
+install().then((binary) => {
+  const env = { ...process.env, TRANSPORT: "stdio" };
+  const child = spawn(binary, process.argv.slice(2), { env, stdio: "inherit" });
+  child.on("error", fail);
+  // A client stops this process. The server has to hear of it.
+  for (const signal of ["SIGTERM", "SIGINT", "SIGHUP"]) {
+    process.on(signal, () => child.kill(signal));
+  }
+  child.on("exit", (code, signal) => process.exit(signal ? 128 + os.constants.signals[signal] : code));
+}).catch(fail);
