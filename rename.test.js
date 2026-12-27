@@ -37,7 +37,8 @@ test("every file that carries the version names the same version", () => {
 const skip = process.platform === "win32" && "needs a POSIX shell";
 test("the old package's npm page explains the move", { skip }, () => {
   const dir = path.join(__dirname, "deprecated", legacy.name);
-  const [pack] = JSON.parse(execFileSync("npm", ["pack", "--dry-run", "--json", "--offline"], { cwd: dir, encoding: "utf8" }));
+  const raw = JSON.parse(execFileSync("npm", ["pack", "--dry-run", "--json", "--offline"], { cwd: dir, encoding: "utf8" }));
+  const pack = Array.isArray(raw) ? raw[0] : raw[legacy.name] || Object.values(raw)[0];
   assert.deepEqual(pack.files.map(f => f.path).sort(), ["LICENSE", "README.md", "package.json", "run.js"]);
   assert.equal(fs.readFileSync(path.join(dir, "LICENSE"), "utf8"), fs.readFileSync(path.join(__dirname, "LICENSE"), "utf8"));
   assert.equal(legacy.homepage, pkg.homepage);

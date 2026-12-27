@@ -39,8 +39,13 @@ for (const [signal, number] of [["SIGTERM", 15], ["SIGINT", 2], ["SIGHUP", 1]]) 
     const run = stage(t, file => fs.writeFileSync(file, `#!/bin/sh\n${script}\n`, { mode: 0o755 }));
     const child = spawn(process.execPath, [run], { stdio: ["ignore", "pipe", "inherit"] });
     let pid;
-    child.stdout.on("data", line => {
-      pid = Number(line);
+    let out = "";
+    child.stdout.on("data", chunk => {
+      if (pid) return;
+      out += chunk;
+      const nl = out.indexOf("\n");
+      if (nl === -1) return;
+      pid = Number(out.slice(0, nl));
       child.kill(signal);
     });
     const ended = await new Promise(resolve => child.on("exit", (...ended) => resolve(ended)));

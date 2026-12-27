@@ -186,10 +186,15 @@ test("a start that loses the race runs the binary of the other one", posix, (t) 
 
 const user = { skip: windows ? "needs POSIX permissions" : process.getuid() === 0 && "root can write anywhere" };
 
+const cacheKey = (() => {
+  const [, platform, arch] = getAssetName().match(/_([a-z]+)_([a-z0-9]+)\.(?:tar\.gz|zip)$/);
+  return `${version}-${platform}-${arch}`;
+})();
+
 test("a package folder of somebody else sends the binary to the user's cache", user, (t) => {
   const { pkg, cache, start } = release(t);
   const own = path.join(cache, "archive-tg-mcp");
-  const binary = path.join(own, version, "telegram-archive-mcp");
+  const binary = path.join(own, cacheKey, "telegram-archive-mcp");
   // Without bin/, and with one that is not writable.
   for (const withBin of [false, true]) {
     if (withBin) fs.mkdirSync(path.join(pkg, "bin"), { mode: 0o555 });
@@ -222,8 +227,8 @@ test("a user without a home folder gets the whole reason", user, (t) => {
 test("a cache that others can write to is refused", user, (t) => {
   const { pkg, cache, start } = release(t);
   const own = path.join(cache, "archive-tg-mcp");
-  fs.mkdirSync(path.join(own, version), { recursive: true });
-  fs.writeFileSync(path.join(own, version, "telegram-archive-mcp"), "#!/bin/sh\necho planted\n", { mode: 0o755 });
+  fs.mkdirSync(path.join(own, cacheKey), { recursive: true });
+  fs.writeFileSync(path.join(own, cacheKey, "telegram-archive-mcp"), "#!/bin/sh\necho planted\n", { mode: 0o755 });
   fs.chmodSync(own, 0o777);
   fs.chmodSync(pkg, 0o555);
   const result = start("run.js");
@@ -231,6 +236,23 @@ test("a cache that others can write to is refused", user, (t) => {
   assert.equal(result.status, 1);
   assert.equal(result.stdout, "");
   assert.match(result.stderr, /only you can write to/);
+});
+
+test("a cache under a non-sticky world-writable ancestor is refused", user, (t) => {
+  const { pkg, cache, start } = release(t);
+  fs.mkdirSync(cache, { recursive: true });
+  fs.chmodSync(cache, 0o777);
+  const own = path.join(cache, "archive-tg-mcp");
+  fs.mkdirSync(path.join(own, cacheKey), { recursive: true, mode: 0o700 });
+  fs.chmodSync(own, 0o700);
+  fs.chmodSync(path.join(own, cacheKey), 0o700);
+  fs.chmodSync(pkg, 0o555);
+  const result = start("run.js");
+  fs.chmodSync(pkg, 0o755);
+  fs.chmodSync(cache, 0o755);
+  assert.equal(result.status, 1);
+  assert.equal(result.stdout, "");
+  assert.match(result.stderr, /can be modified by another user/);
 });
 
 test("a failed download does not fail the install, and the first start says why", (t) => {

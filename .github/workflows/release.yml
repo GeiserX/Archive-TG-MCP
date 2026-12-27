@@ -162,7 +162,7 @@ jobs:
           # Fails unless the file has all six archives of this version.
           node prepack.js
           pack=$(npm pack --dry-run --json --ignore-scripts)
-          jq -e '.[0].files | any(.path == "checksums.txt")' <<< "$pack"
+          jq -e '(if type == "array" then .[0] else to_entries[0].value end).files | any(.path == "checksums.txt")' <<< "$pack"
       - run: npm publish --loglevel verbose
 
   mcp-registry:

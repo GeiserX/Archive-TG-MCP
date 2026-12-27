@@ -90,8 +90,8 @@ If you cannot write to the package folder, for example because root installed it
 ### npm tips
 
 - **Slow connection:** a client can give up before the first download ends. Run `npm install -g` once in a terminal, as shown above, and use `archive-tg-mcp` as the command.
-- **No internet:** after the first start, `npx --prefer-offline -y archive-tg-mcp` starts without asking the npm registry.
-- **Behind a proxy:** on Node 24 or newer, set `NODE_USE_ENV_PROXY=1` next to `HTTPS_PROXY`, so that the download uses the proxy. On older versions, use Docker.
+- **No internet:** once the package is installed locally or cached by npm and its binary has been downloaded, `npx --offline -y archive-tg-mcp` starts without contacting the npm registry.
+- **Behind a proxy:** on Node 24.5.0 or newer (22.21.0 or newer on the 22 line), set `NODE_USE_ENV_PROXY=1` next to `HTTPS_PROXY`, so that the download uses the proxy. On Node 24.0 to 24.4 the download does not use the proxy, so upgrade Node or use Docker.
 
 ## Release binary
 

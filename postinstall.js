@@ -158,6 +158,45 @@ function download(url, dest, redirects = 0) {
   });
 }
 
+function checkChain(start, allowRootSymlink) {
+  const uid = process.getuid();
+  let cur = path.dirname(start);
+  while (true) {
+    const stat = fs.lstatSync(cur);
+    const badOwner = stat.uid !== 0 && stat.uid !== uid;
+    if (stat.isSymbolicLink()) {
+      if (!allowRootSymlink || badOwner) {
+        throw new Error(`ancestor ${cur} is an untrusted symlink`);
+      }
+    } else {
+      const writableByOthers = (stat.mode & 0o022) !== 0;
+      const sticky = (stat.mode & 0o1000) !== 0;
+      if (!stat.isDirectory() || badOwner || (writableByOthers && !sticky)) {
+        throw new Error(`ancestor ${cur} can be modified by another user`);
+      }
+    }
+    const parent = path.dirname(cur);
+    if (parent === cur) {
+      break;
+    }
+    cur = parent;
+  }
+}
+
+// checkAncestors ensures no existing ancestor of dir (either lexical or
+// resolved) can be modified by another user to swap out our private cache tree.
+function checkAncestors(dir) {
+  if (!process.getuid) {
+    return;
+  }
+  const abs = path.resolve(dir);
+  checkChain(abs, true);
+  const real = fs.realpathSync(abs);
+  if (real !== abs) {
+    checkChain(real, false);
+  }
+}
+
 // privateDir makes dir for this user only, and refuses one that another user
 // owns or can write to: the binary in it is going to be run.
 function privateDir(dir) {
@@ -169,6 +208,16 @@ function privateDir(dir) {
   }
 }
 
+// privateBinary verifies that a cached binary is a regular file owned by this
+// user and not writable by others before the launcher trusts it.
+function privateBinary(file) {
+  const stat = fs.lstatSync(file);
+  const foreign = process.getuid && (stat.uid !== process.getuid() || (stat.mode & 0o022) !== 0);
+  if (!stat.isFile() || foreign) {
+    throw new Error(`${file} must be a regular file that only you can write to`);
+  }
+}
+
 // installDir returns the folder for the binary: the package's own bin/, or a
 // cache folder of the user when the package belongs to somebody else, as after
 // "npm install -g" by root.
@@ -176,7 +225,7 @@ function installDir() {
   try {
     fs.mkdirSync(BIN_DIR, { recursive: true });
     fs.rmdirSync(fs.mkdtempSync(path.join(BIN_DIR, "probe-")));
-    return BIN_DIR;
+    return { dir: BIN_DIR, cached: false };
   } catch (err) {
     if (!["EACCES", "EPERM", "EROFS"].includes(err.code)) {
       throw err;
@@ -185,11 +234,13 @@ function installDir() {
   try {
     const xdg = process.env.XDG_CACHE_HOME;
     const cache = xdg && path.isAbsolute(xdg) ? xdg : path.join(os.homedir(), ".cache");
+    const { platform, arch } = getPlatformArch();
     const own = path.join(cache, "archive-tg-mcp");
-    const dir = path.join(own, VERSION);
+    const dir = path.join(own, `${VERSION}-${platform}-${arch}`);
     privateDir(own);
+    checkAncestors(own);
     privateDir(dir);
-    return dir;
+    return { dir, cached: true };
   } catch (err) {
     throw new Error(`No folder for the binary: ${BIN_DIR} is not writable, and ${describe(err)}`);
   }
@@ -200,8 +251,12 @@ async function install() {
   if (fs.existsSync(BIN_PATH)) {
     return BIN_PATH;
   }
-  const target = path.join(installDir(), BIN_NAME);
+  const { dir, cached } = installDir();
+  const target = path.join(dir, BIN_NAME);
   if (fs.existsSync(target)) {
+    if (cached) {
+      privateBinary(target);
+    }
     return target;
   }
   const assetName = getAssetName();
@@ -234,6 +289,12 @@ async function install() {
     if (process.platform !== "win32") {
       fs.chmodSync(extracted, 0o755);
     }
+    if (cached) {
+      // Re-verify the cache chain right before writing in case anything changed during download.
+      privateDir(path.dirname(dir));
+      checkAncestors(path.dirname(dir));
+      privateDir(dir);
+    }
     // Move into place in one step, so a concurrent start never sees half a file.
     const staged = `${target}.${process.pid}.tmp`;
     try {
@@ -243,6 +304,10 @@ async function install() {
       // Windows does not replace a program that runs: another start was faster.
       if (!fs.existsSync(target)) {
         throw err;
+      }
+      if (cached) {
+        privateDir(dir);
+        privateBinary(target);
       }
     } finally {
       fs.rmSync(staged, { force: true });
