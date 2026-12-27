@@ -2,10 +2,20 @@
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/). Older releases are on the [releases page](https://github.com/GeiserX/Archive-TG-MCP/releases).
 
-## [Unreleased]
+## [0.5.1] - 2026-12-27
+
+This is the first version of `archive-tg-mcp` on npm. 0.5.0 came out on GitHub and Docker Hub only.
+
+### Changed
+
+- The macOS and Linux release archives name root (0:0) as the owner of every file, so they do not depend on the build machine. The npm package gives the unpacked binary to the user who installs it.
 
 ### Fixed
 
+- After `npm install -g` by root with npm 12, a normal user can start the server. When the package folder is not writable, the verified binary goes to the user's cache folder.
+- When npm cannot download the binary during the install, the install still succeeds. The first start tries again and prints the reason if it fails, so `npx` no longer ends without a message.
+- The npm command passes SIGTERM, SIGINT and SIGHUP on to the server. When a signal ends the server, the exit code is 128 plus the signal's number.
+- `npm pack` and `npm publish` stop when `checksums.txt` lacks one of the six archives of the version.
 - `get_message_context` returns the right neighbours when message ids are out of order with their dates, as in an imported chat. On an Archive-TG 9.x viewer the newer side still goes by id, and it leaves out messages that are older than the one asked for.
 - `telegram-archive://health` refuses an answer that is not JSON with a `status` field, such as another server's web page, and says to check `TELEGRAM_ARCHIVE_URL`.
 - `get_media` says that the file is missing from the archive when the viewer no longer has it, instead of blaming the ids.
@@ -15,6 +25,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Documentation
 
+- What to do when `npx` is slow, offline or behind a proxy, and how to install globally with npm 12.
+- The npm page of the old `telegram-archive-mcp` package explains the new name and how to move to it.
 - How to reach the viewer from a container on a Linux host, and how to install a release binary.
 - An anonymous viewer needs no user, password or token.
 - `list_changes` gives a message's current text as `new_text`, and `list_media` lists only downloaded files.
@@ -50,4 +62,5 @@ The project is now called **archive-tg-mcp**, like Archive-TG itself, and the se
 - `TELEGRAM_ARCHIVE_TOKEN`: sign in with a share token instead of a username and password.
 - Viewers in anonymous mode work. The server used to stop, because their login sets no cookie.
 
+[0.5.1]: https://github.com/GeiserX/Archive-TG-MCP/releases/tag/v0.5.1
 [0.5.0]: https://github.com/GeiserX/Archive-TG-MCP/releases/tag/v0.5.0

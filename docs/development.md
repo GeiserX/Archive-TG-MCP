@@ -15,15 +15,15 @@ node --test
 - `tests/tools.rs` calls every tool against a fake viewer. It checks the request the viewer gets, and the answer against the tool's `outputSchema`.
 - `tests/media.rs` covers images: formats, scaling, transparency, orientation and the size limits.
 - `tests/client.rs` covers the viewer client: sign-in, expired sessions, redirects and error texts.
-- `postinstall.test.js` covers the npm installer's URL and checksum checks. `rename.test.js` checks that every file names the same version, and that both npm commands start the server.
+- `postinstall.test.js` covers the npm installer: its URL and checksum checks, where the binary goes, and the check before packing. `run.test.js` covers the npm command: exit codes and signals. `rename.test.js` checks that every file names the same version, and that both npm commands start the server.
 
-In a checkout, run `npm install --ignore-scripts` if you need the Node dependencies. The postinstall step downloads a release binary and checks it against `checksums.txt`, which is only bundled when the package is published, so without the flag it stops with "checksums.txt is not bundled".
+In a checkout, run `npm install --ignore-scripts` if you need the Node dependencies. The postinstall step downloads a release binary and checks it against `checksums.txt`. That file is only bundled when the package is published, so without the flag the step prints "checksums.txt is not bundled".
 
 For a manual check, [MCP Inspector](https://modelcontextprotocol.io/docs/tools/inspector) connects over stdio or HTTP and shows each call.
 
 ## Releasing
 
-1. Set the new version in `Cargo.toml`, `package.json` and `server.json` (three places), and run `cargo update --workspace` for `Cargo.lock`.
+1. Set the new version in `Cargo.toml`, `package.json`, `server.json` (three places) and `deprecated/telegram-archive-mcp/package.json` (two places), and run `cargo update --workspace` for `Cargo.lock`.
 2. Add the version's entry to `CHANGELOG.md`. It becomes the release notes.
 3. Merge, then push the tag `vX.Y.Z`. The release workflow builds the six archives and the Docker image, signs and notarizes the macOS binaries, and publishes the GitHub release. The npm package and the MCP Registry entry follow.
 

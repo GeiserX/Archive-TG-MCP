@@ -62,6 +62,8 @@ jobs:
         with:
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: cargo test --locked
+      - name: npm installer tests
+        run: node --test
 
   audit:
     runs-on: ubuntu-latest
